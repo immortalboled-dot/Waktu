@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI English Reminder & Schedule</title>
+    <title>AI English Pure Voice Reminder</title>
     <style>
         * {
             box-sizing: border-box;
@@ -46,7 +46,7 @@
             margin-bottom: 15px;
         }
 
-        /* Panel Kontrol Atas (Jam & Tombol Master Suara) */
+        /* Panel Kontrol Atas (Jam, Kecepatan Suara, & Tombol Master Suara) */
         .control-panel {
             background: #f1f5f9;
             border: 1px solid #cbd5e1;
@@ -57,23 +57,34 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 12px;
         }
 
         .clock-display {
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 700;
             color: #334155;
+        }
+
+        .speed-control {
             display: flex;
             align-items: center;
             gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .speed-control input[type="range"] {
+            cursor: pointer;
+            width: 90px;
         }
 
         .btn-toggle-sound {
             background: #ef4444;
             color: white;
             border: none;
-            padding: 6px 14px;
+            padding: 6px 12px;
             border-radius: 6px;
             font-size: 12px;
             font-weight: 600;
@@ -242,16 +253,20 @@
 <body>
 
     <div class="container">
-        <h1>🤖 AI English Schedule & Practice</h1>
-        <p class="subtitle">Atur pengingat detik/menit dengan kontrol On/Off di setiap jadwal!</p>
+        <h1>🤖 AI English Schedule & Voice</h1>
+        <p class="subtitle">AI murni berbicara Bahasa Inggris sesuai jadwal Anda!</p>
 
-        <!-- Panel Kontrol Jam & Tombol Master Suara -->
+        <!-- Panel Kontrol Jam, Kecepatan Suara, & Tombol Master Suara -->
         <div class="control-panel">
             <div class="clock-display" id="live-clock">
                 ⏰ Waktu: Memuat...
             </div>
+            <div class="speed-control">
+                <label for="speech-rate">Kecepatan: <span id="rate-val">0.85</span>x</label>
+                <input type="range" id="speech-rate" min="0.5" max="1.5" step="0.05" value="0.85" oninput="updateRateDisplay(this.value)">
+            </div>
             <button id="sound-toggle-btn" class="btn-toggle-sound active" onclick="toggleSoundMaster()">
-                🔊 Suara Master: <span id="sound-status-label">ON (Nyala)</span>
+                🔊 Suara: <span id="sound-status-label">ON</span>
             </button>
         </div>
 
@@ -260,7 +275,7 @@
             <form id="reminder-form" onsubmit="addReminder(event)">
                 <div class="form-group">
                     <label>📝 Tulis Pengingat (Bahasa Indonesia)</label>
-                    <input type="text" id="sched-title" required placeholder="Contoh: Belajar bahasa inggris">
+                    <input type="text" id="sched-title" required placeholder="Contoh: Waktunya membaca buku">
                 </div>
                 <div class="form-group">
                     <label>🔄 Pola Pengulangan</label>
@@ -295,7 +310,7 @@
     </div>
 
     <script>
-        let reminders = JSON.parse(localStorage.getItem('aiRemindersV5')) || [];
+        let reminders = JSON.parse(localStorage.getItem('aiRemindersV6')) || [];
         let isSoundOn = true;
 
         setInterval(mainEngineTick, 1000);
@@ -305,7 +320,7 @@
         };
 
         function saveStorage() {
-            localStorage.setItem('aiRemindersV5', JSON.stringify(reminders));
+            localStorage.setItem('aiRemindersV6', JSON.stringify(reminders));
         }
 
         function toggleSoundMaster() {
@@ -315,14 +330,18 @@
 
             if (isSoundOn) {
                 btn.classList.add('active');
-                lbl.innerText = "ON (Nyala)";
+                lbl.innerText = "ON";
             } else {
                 btn.classList.remove('active');
-                lbl.innerText = "OFF (Mati)";
+                lbl.innerText = "OFF";
                 if ('speechSynthesis' in window) {
                     window.speechSynthesis.cancel();
                 }
             }
+        }
+
+        function updateRateDisplay(val) {
+            document.getElementById('rate-val').innerText = val;
         }
 
         function toggleCustomInput(val) {
@@ -360,7 +379,7 @@
                 repeat: repeatType,
                 intervalValue: intervalVal,
                 time: timeVal,
-                active: true, // Status On/Off per jadwal
+                active: true,
                 lastTriggered: 0
             });
 
@@ -425,7 +444,6 @@
             });
         }
 
-        // Fungsi On/Off per Jadwal
         function toggleItemStatus(id) {
             reminders = reminders.map(item => {
                 if (item.id === id) {
@@ -440,7 +458,7 @@
         function mainEngineTick() {
             const now = new Date();
             
-            document.getElementById('live-clock').innerText = "⏰ Waktu Sekarang: " + now.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            document.getElementById('live-clock').innerText = "⏰ " + now.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
 
             let currentIsoMinute = now.getFullYear() + '-' + 
                 String(now.getMonth() + 1).padStart(2, '0') + '-' + 
@@ -451,7 +469,6 @@
             let currentTimestamp = now.getTime();
 
             reminders.forEach(item => {
-                // Jika jadwal sedang dimatikan (OFF), abaikan
                 if (item.active === false) return;
 
                 let itemMinute = item.time.substring(0, 16);
@@ -501,13 +518,16 @@
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
                 
-                let sentence = "Practice time! " + englishText;
-                let utterance = new SpeechSynthesisUtterance(sentence);
+                // AI Murni Mengucapkan Kalimat Bahasa Inggris Saja (Tanpa Teks Tambahan)
+                let utterance = new SpeechSynthesisUtterance(englishText);
                 utterance.lang = 'en-US';
-                utterance.rate = 0.85;
+                
+                // Ambil nilai kecepatan suara dari slider kustom
+                let speedRate = parseFloat(document.getElementById('speech-rate').value);
+                utterance.rate = speedRate;
 
                 window.speechSynthesis.speak(utterance);
-                document.getElementById('status-bar').innerText = "🔔 AI Berbicara (B. Inggris): \"" + sentence + "\"";
+                document.getElementById('status-bar').innerText = "🔔 AI Berbicara: \"" + englishText + "\"";
             }
         }
 
