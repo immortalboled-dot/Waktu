@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI English Reminder & Schedule</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            color: #f8fafc;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            background: #ffffff;
+            color: #1e293b;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        h1 {
+            text-align: center;
+            color: #4f46e5;
+            margin-bottom: 5px;
+            font-size: 22px;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        /* Panel Kontrol Atas (Jam & Tombol Master Suara) */
+        .control-panel {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .clock-display {
+            font-size: 14px;
+            font-weight: 700;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-toggle-sound {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-toggle-sound.active {
+            background: #10b981;
+        }
+
+        /* Card Form */
+        .card {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #334155;
+        }
+
+        input[type="text"], input[type="datetime-local"], input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            background: #ffffff;
+            color: #0f172a;
+        }
+
+        input:focus, select:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover {
+            background: #4338ca;
+        }
+
+        /* Daftar Jadwal */
+        h3 {
+            font-size: 15px;
+            color: #334155;
+            margin-bottom: 10px;
+        }
+
+        .reminder-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .reminder-item {
+            background: #f1f5f9;
+            border-left: 4px solid #4f46e5;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .reminder-item.disabled {
+            border-left-color: #94a3b8;
+            opacity: 0.6;
+        }
+
+        .reminder-info b {
+            color: #1e293b;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .reminder-info span {
+            color: #64748b;
+            font-size: 11px;
+            display: block;
+        }
+
+        /* Tombol Aksi di Item */
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 75px;
+        }
+
+        .btn-delete {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+        }
+
+        .btn-item-toggle {
+            background: #cbd5e1;
+            color: #334155;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-item-toggle.active {
+            background: #10b981;
+            color: white;
+        }
+
+        .status-bar {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #64748b;
+            font-style: italic;
+        }
+
+        .empty-text {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            padding: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🤖 AI English Schedule & Practice</h1>
+        <p class="subtitle">Atur pengingat detik/menit dengan kontrol On/Off di setiap jadwal!</p>
+
+        <!-- Panel Kontrol Jam & Tombol Master Suara -->
+        <div class="control-panel">
+            <div class="clock-display" id="live-clock">
+                ⏰ Waktu: Memuat...
+            </div>
+            <button id="sound-toggle-btn" class="btn-toggle-sound active" onclick="toggleSoundMaster()">
+                🔊 Suara Master: <span id="sound-status-label">ON (Nyala)</span>
+            </button>
+        </div>
+
+        <!-- Form Tambah Jadwal -->
+        <div class="card">
+            <form id="reminder-form" onsubmit="addReminder(event)">
+                <div class="form-group">
+                    <label>📝 Tulis Pengingat (Bahasa Indonesia)</label>
+                    <input type="text" id="sched-title" required placeholder="Contoh: Belajar bahasa inggris">
+                </div>
+                <div class="form-group">
+                    <label>🔄 Pola Pengulangan</label>
+                    <select id="sched-repeat" onchange="toggleCustomInput(this.value)">
+                        <option value="once">Sekali Saja</option>
+                        <option value="custom_seconds">Ulangi Setiap ... Detik</option>
+                        <option value="custom_minutes">Ulangi Setiap ... Menit</option>
+                        <option value="hour">Ulangi Setiap 1 Jam</option>
+                    </select>
+                </div>
+                <div class="form-group" id="custom-input-group" style="display: none;">
+                    <label id="custom-label">⏱️ Masukkan Nilai Waktu</label>
+                    <input type="number" id="sched-interval-val" min="1" value="10" placeholder="Contoh: 10">
+                </div>
+                <div class="form-group">
+                    <label>⏰ Waktu & Tanggal Mulai</label>
+                    <input type="datetime-local" id="sched-time" required>
+                </div>
+                <button type="submit" class="btn-submit">➕ Tambah Pengingat</button>
+            </form>
+        </div>
+
+        <!-- Daftar Pengingat Aktif -->
+        <div>
+            <h3>📋 Daftar Jadwal Aktif</h3>
+            <div class="reminder-list" id="list-container">
+                <!-- Dimuat lewat JS -->
+            </div>
+        </div>
+
+        <div class="status-bar" id="status-bar">Status AI: Memantau jadwal aktif...</div>
+    </div>
+
+    <script>
+        let reminders = JSON.parse(localStorage.getItem('aiRemindersV5')) || [];
+        let isSoundOn = true;
+
+        setInterval(mainEngineTick, 1000);
+
+        window.onload = function() {
+            renderReminders();
+        };
+
+        function saveStorage() {
+            localStorage.setItem('aiRemindersV5', JSON.stringify(reminders));
+        }
+
+        function toggleSoundMaster() {
+            isSoundOn = !isSoundOn;
+            const btn = document.getElementById('sound-toggle-btn');
+            const lbl = document.getElementById('sound-status-label');
+
+            if (isSoundOn) {
+                btn.classList.add('active');
+                lbl.innerText = "ON (Nyala)";
+            } else {
+                btn.classList.remove('active');
+                lbl.innerText = "OFF (Mati)";
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            }
+        }
+
+        function toggleCustomInput(val) {
+            const group = document.getElementById('custom-input-group');
+            const label = document.getElementById('custom-label');
+            
+            if (val === 'custom_seconds') {
+                group.style.display = 'block';
+                label.innerText = "⏱️ Masukkan Jumlah Detik";
+            } else if (val === 'custom_minutes') {
+                group.style.display = 'block';
+                label.innerText = "⏱️ Masukkan Jumlah Menit";
+            } else {
+                group.style.display = 'none';
+            }
+        }
+
+        async function addReminder(e) {
+            e.preventDefault();
+            const titleID = document.getElementById('sched-title').value.trim();
+            const repeatType = document.getElementById('sched-repeat').value;
+            const intervalVal = parseInt(document.getElementById('sched-interval-val').value) || 10;
+            const timeVal = document.getElementById('sched-time').value;
+
+            if (!titleID || !timeVal) return;
+
+            document.getElementById('status-bar').innerText = "AI menerjemahkan teks ke Bahasa Inggris...";
+
+            let titleEN = await translateToEnglish(titleID);
+
+            reminders.push({
+                id: Date.now(),
+                titleID: titleID,
+                titleEN: titleEN,
+                repeat: repeatType,
+                intervalValue: intervalVal,
+                time: timeVal,
+                active: true, // Status On/Off per jadwal
+                lastTriggered: 0
+            });
+
+            saveStorage();
+            renderReminders();
+            document.getElementById('reminder-form').reset();
+            document.getElementById('custom-input-group').style.display = 'none';
+            document.getElementById('status-bar').innerText = "AI: Jadwal berhasil ditambahkan!";
+        }
+
+        async function translateToEnglish(text) {
+            try {
+                let res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=id|en`);
+                let data = await res.json();
+                if (data && data.responseData) {
+                    return data.responseData.translatedText;
+                }
+                return text;
+            } catch (err) {
+                return text;
+            }
+        }
+
+        function renderReminders() {
+            const container = document.getElementById('list-container');
+            container.innerHTML = "";
+
+            if (reminders.length === 0) {
+                container.innerHTML = `<div class="empty-text">Belum ada pengingat aktif.</div>`;
+                return;
+            }
+
+            reminders.forEach((item) => {
+                let formattedTime = new Date(item.time).toLocaleString('id-ID', { 
+                    dateStyle: 'medium', 
+                    timeStyle: 'short' 
+                });
+
+                let repeatDesc = "Sekali Saja";
+                if (item.repeat === 'custom_seconds') repeatDesc = `🔄 Setiap ${item.intervalValue} Detik`;
+                if (item.repeat === 'custom_minutes') repeatDesc = `🔄 Setiap ${item.intervalValue} Menit`;
+                if (item.repeat === 'hour') repeatDesc = "🔄 Setiap 1 Jam";
+
+                let isItemActive = item.active !== false;
+                let itemClass = isItemActive ? "reminder-item" : "reminder-item disabled";
+                let toggleBtnClass = isItemActive ? "btn-item-toggle active" : "btn-item-toggle";
+                let toggleBtnText = isItemActive ? "Status: ON" : "Status: OFF";
+
+                container.innerHTML += `
+                    <div class="${itemClass}">
+                        <div class="reminder-info">
+                            <b>🇮🇩 ${escapeHtml(item.titleID)}</b>
+                            <span style="color: #4f46e5;">🇬🇧 AI: "${escapeHtml(item.titleEN)}"</span>
+                            <span>⏰ Mulai: ${formattedTime} | <b>${repeatDesc}</b></span>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn-delete" onclick="deleteReminder(${item.id})">Hapus</button>
+                            <button class="${toggleBtnClass}" onclick="toggleItemStatus(${item.id})">${toggleBtnText}</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Fungsi On/Off per Jadwal
+        function toggleItemStatus(id) {
+            reminders = reminders.map(item => {
+                if (item.id === id) {
+                    item.active = item.active === false ? true : false;
+                }
+                return item;
+            });
+            saveStorage();
+            renderReminders();
+        }
+
+        function mainEngineTick() {
+            const now = new Date();
+            
+            document.getElementById('live-clock').innerText = "⏰ Waktu Sekarang: " + now.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+
+            let currentIsoMinute = now.getFullYear() + '-' + 
+                String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                String(now.getDate()).padStart(2, '0') + 'T' + 
+                String(now.getHours()).padStart(2, '0') + ':' + 
+                String(now.getMinutes()).padStart(2, '0');
+
+            let currentTimestamp = now.getTime();
+
+            reminders.forEach(item => {
+                // Jika jadwal sedang dimatikan (OFF), abaikan
+                if (item.active === false) return;
+
+                let itemMinute = item.time.substring(0, 16);
+
+                if (item.repeat === 'once') {
+                    if (itemMinute === currentIsoMinute && !item.triggeredOnce) {
+                        item.triggeredOnce = true;
+                        saveStorage();
+                        triggerAISpeech(item.titleEN);
+                    }
+                } 
+                else if (item.repeat === 'custom_seconds') {
+                    let intervalMs = item.intervalValue * 1000;
+                    if (currentTimestamp - (item.lastTriggered || 0) >= intervalMs) {
+                        if (new Date(item.time).getTime() <= currentTimestamp) {
+                            item.lastTriggered = currentTimestamp;
+                            saveStorage();
+                            triggerAISpeech(item.titleEN);
+                        }
+                    }
+                }
+                else if (item.repeat === 'custom_minutes') {
+                    let intervalMs = item.intervalValue * 60000;
+                    if (currentTimestamp - (item.lastTriggered || 0) >= intervalMs) {
+                        if (new Date(item.time).getTime() <= currentTimestamp) {
+                            item.lastTriggered = currentTimestamp;
+                            saveStorage();
+                            triggerAISpeech(item.titleEN);
+                        }
+                    }
+                } 
+                else if (item.repeat === 'hour') {
+                    if (currentTimestamp - (item.lastTriggered || 0) >= 3600000) {
+                        if (new Date(item.time).getTime() <= currentTimestamp) {
+                            item.lastTriggered = currentTimestamp;
+                            saveStorage();
+                            triggerAISpeech(item.titleEN);
+                        }
+                    }
+                }
+            });
+        }
+
+        function triggerAISpeech(englishText) {
+            if (!isSoundOn) return;
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                
+                let sentence = "Practice time! " + englishText;
+                let utterance = new SpeechSynthesisUtterance(sentence);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.85;
+
+                window.speechSynthesis.speak(utterance);
+                document.getElementById('status-bar').innerText = "🔔 AI Berbicara (B. Inggris): \"" + sentence + "\"";
+            }
+        }
+
+        function deleteReminder(id) {
+            reminders = reminders.filter(item => item.id !== id);
+            saveStorage();
+            renderReminders();
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
